@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>科举积分司 · 讲信修睦五（5）班</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Georgia', '宋体', 'KaiTi', 'Microsoft YaHei', serif;
+            background: #e8e0d0;
+            transition: background-image 0.3s;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .dashboard {
+            display: flex;
+            gap: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 245, 225, 0.9);
+            border-radius: 32px;
+            padding: 16px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow-y: auto;
+            max-height: calc(100vh - 40px);
+            position: sticky;
+            top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .weekly-star {
+            background: rgba(255, 250, 240, 0.9);
+            border-radius: 24px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+        .weekly-star .edit-panel { display: none; margin-top: 8px; }
+        .teacher-mode .weekly-star .edit-panel { display: block; }
+        .star-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+        .star-item {
+            text-align: center;
+            width: 70px;
+        }
+        .star-item img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #d4a86a;
+        }
+        .star-item span {
+            display: block;
+            font-size: 0.7rem;
+            margin-top: 4px;
+        }
+        .sidebar-top, .sidebar-bottom {
+            background: rgba(255, 250, 240, 0.8);
+            border-radius: 24px;
+            padding: 12px;
+        }
+        .main-content {
+            flex: 1;
+            min-width: 0;
+        }
+        .sidebar .edit-panel { display: none; margin-top: 12px; background: #fff3e0; border-radius: 24px; padding: 12px; }
+        .teacher-mode .sidebar .edit-panel { display: block; }
+        .sidebar-content { word-break: break-word; }
+        .sidebar-content[contenteditable="true"] { outline: 1px dashed #c28a40; padding: 4px; }
+
+        .container {
+            background: rgba(250, 245, 235, 0.92);
+            border-radius: 48px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            backdrop-filter: blur(2px);
+            padding: 20px 24px;
+        }
+        .header {
+            background: linear-gradient(135deg, #5d3a1a 0%, #2c2b1f 100%);
+            color: #f7e9c3;
+            border-radius: 60px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .title { flex: 1; text-align: center; }
+        .title h1 {
+            font-size: 1.8rem;
+            letter-spacing: 2px;
+            cursor: pointer;
+        }
+        .title p { font-size: 0.8rem; font-style: italic; }
+        .mode-panel {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background: rgba(0,0,0,0.4);
+            padding: 6px 16px;
+            border-radius: 50px;
+            flex-wrap: wrap;
+        }
+        .mode-panel button {
+            background: #dbb45c;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .welcome-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .settings-btn {
+            background: #e9dfcf;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 40px;
+            cursor: pointer;
+        }
+        .search-bar { margin: 16px 0; display: flex; justify-content: center; }
+        .search-bar input {
+            width: 300px;
+            padding: 10px 20px;
+            border-radius: 60px;
+            border: 1px solid #d4a86a;
+            background: #fffcf0;
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            margin: 16px 0;
+            gap: 12px;
+        }
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        button {
+            background: #e9dfcf;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .primary-btn { background: #a5712c; color: white; }
+        .golden-board {
+            background: #fff6e8;
+            border-radius: 48px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .level-section {
+            margin-bottom: 20px;
+            background: #fffef7;
+            border-radius: 28px;
+            padding: 12px 16px;
+        }
+        .level-header {
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-bottom: 2px solid #e2cba4;
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+        .level-students { display: flex; flex-wrap: wrap; gap: 12px; }
+        .level-student-item {
+            background: #fbf5e6;
+            border-radius: 60px;
+            padding: 4px 14px 4px 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .level-student-item img { width: 32px; height: 32px; border-radius: 50%; }
+        .stats-area {
+            background: #fef7e8;
+            border-radius: 32px;
+            padding: 16px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .stats-numbers { display: flex; gap: 30px; }
+        .stats-numbers div { background: #e9dccf; padding: 8px 18px; border-radius: 40px; }
+        .chart-container { width: 300px; height: 100px; }
+        .batch-actions { display: flex; gap: 12px; }
+
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+        @media (max-width: 1300px) { .students-grid { grid-template-columns: repeat(6,1fr); } }
+        @media (max-width: 1000px) { .students-grid { grid-template-columns: repeat(4,1fr); } }
+        @media (max-width: 700px) { .students-grid { grid-template-columns: repeat(2,1fr); } }
+
+        .students-list { display: flex; flex-direction: column; gap: 12px; }
+        .list-row {
+            background: #fef8ed;
+            border-radius: 60px;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .student-card {
+            background: #fffcf0;
+            border-radius: 28px;
+            padding: 16px 12px;
+            text-align: center;
+            border: 1px solid #eedbba;
+            position: relative;
+            transition: background 0.2s;
+        }
+        .student-card.custom-bg {
+            background-size: cover;
+            background-position: center;
+        }
+        .avatar { position: relative; display: inline-block; cursor: pointer; }
+        .avatar-img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #d4a86a;
+        }
+        .avatar-edit {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: #c28a40;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+        .student-name { font-size: 1.1rem; font-weight: bold; margin: 8px 0; }
+        .student-points { font-size: 1.4rem; font-weight: bold; color: #b87c2e; }
+        .level-tag {
+            display: inline-block;
+            background: #f0e0c4;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+        }
+        .action-buttons { margin-top: 12px; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+        .teacher-only { display: none; }
+        .teacher-mode .teacher-only { display: inline-flex; }
+        .modal {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.7);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2000;
+        }
+        .modal-content {
+            background: #fffcf0;
+            border-radius: 48px;
+            padding: 28px;
+            max-width: 700px;
+            width: 90%;
+        }
+        .small-note { font-size: 0.7rem; color: #7b5a36; margin-top: 12px; }
+        .male-name { color: #2c6e9e; }
+        .female-name { color: #c75146; }
+        button.danger { background: #c75146; color: white; }
+
+        .scholar-area {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 12px 0 8px;
+            flex-wrap: wrap;
+        }
+        .scholar-item {
+            background: #f7efe0;
+            border-radius: 40px;
+            padding: 6px 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+        }
+        .scholar-item img {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .scholar-edit {
+            cursor: pointer;
+            margin-left: 4px;
+            color: #b87c2e;
+        }
+        .list-row .scholar-area {
+            display: inline-flex;
+            margin-left: 10px;
+        }
+        .student-card .scholar-area {
+            margin-top: 8px;
+        }
+        .add-scholar-btn {
+            font-size: 0.7rem;
+            background: #e9dfcf;
+            border: none;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-top: 4px;
+            cursor: pointer;
+        }
+        .student-mode .teacher-only {
+            display: none !important;
+        }
+        .student-mode .reorder-btn,
+        .student-mode .download-excel-btn {
+            display: none !important;
+        }
+        .student-mode .batch-actions {
+            display: none !important;
+        }
+        /* 批量指令弹窗样式 */
+        .command-item {
+            background: #f9f3e6;
+            margin: 8px 0;
+            padding: 8px 12px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .command-item select, .command-item input {
+            background: white;
+            border: 1px solid #d4a86a;
+            border-radius: 40px;
+            padding: 4px 12px;
+        }
+        .raw-textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: 28px;
+            border: 1px solid #d4a86a;
+            font-family: monospace;
+            margin-bottom: 16px;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="sidebar">
+        <div class="weekly-star" id="weeklyStarPanel">
+            <div class="sidebar-content" id="weeklyStarTitle" contenteditable="false">📈 上周进步之星</div>
+            <div class="star-list" id="weeklyStarList"></div>
+            <div class="edit-panel">
+                <button onclick="editWeeklyStarTitle()"><i class="fas fa-edit"></i> 编辑标题</button>
+                <button onclick="resetWeeklyStarTitle()">重置</button>
+            </div>
+        </div>
+        <div class="sidebar-top">
+            <div class="sidebar-content" id="leftSidebarContent" contenteditable="false"></div>
+            <div class="edit-panel">
+                <button onclick="editSidebar('left')"><i class="fas fa-edit"></i> 编辑左侧栏（上）</button>
+                <button onclick="resetSidebar('left')">重置</button>
+            </div>
+        </div>
+        <div class="sidebar-bottom">
+            <div class="sidebar-content" id="rightSidebarContent" contenteditable="false"></div>
+            <div class="edit-panel">
+                <button onclick="editSidebar('right')"><i class="fas fa-edit"></i> 编辑左侧栏（下）</button>
+                <button onclick="resetSidebar('right')">重置</button>
+            </div>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="container" id="app">
+            <div class="header">
+                <div class="title">
+                    <h1 id="mainTitle" contenteditable="false">讲信修睦五（5）班——科举积分争夺榜</h1>
+                    <p>童蒙 → 童生 → 秀才 → 举人 → 进士 → 探花 → 榜眼 → 状元</p>
+                </div>
+                <div class="mode-panel">
+                    <div class="welcome-area" id="welcomeArea" style="display:none;">
+                        <span id="welcomeMsg"></span>
+                        <button id="settingsBtn" class="settings-btn"><i class="fas fa-cog"></i> 设置</button>
+                    </div>
+                    <span id="modeLabel" class="mode-badge">📖 未登录</span>
+                    <button id="teacherEntryBtn"><i class="fas fa-chalkboard-teacher"></i> 教师入口</button>
+                    <button id="studentLoginBtn"><i class="fas fa-user-graduate"></i> 学生登录</button>
+                    <button id="logoutBtn" style="display:none;">退出</button>
+                </div>
+            </div>
+
+            <div class="golden-board" id="goldenBoard"></div>
+            <div class="stats-area" id="statsArea"></div>
+
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="🔍 搜索学生姓名" autocomplete="off">
+            </div>
+
+            <div class="toolbar">
+                <div class="btn-group">
+                    <button id="gridViewBtn" class="active"><i class="fas fa-th"></i> 网格</button>
+                    <button id="listViewBtn"><i class="fas fa-list"></i> 横条</button>
+                    <button id="reorderBtn" class="primary-btn teacher-only"><i class="fas fa-sort-amount-down"></i> 重新排序</button>
+                    <button id="downloadExcelBtn" class="primary-btn teacher-only"><i class="fas fa-download"></i> 下载积分榜</button>
+                    <button id="batchCommandBtn" class="primary-btn teacher-only"><i class="fas fa-edit"></i> 📝 批量指令</button>
+                </div>
+                <div class="btn-group teacher-only">
+                    <button id="uploadBgBtn"><i class="fas fa-image"></i> 更换背景</button>
+                    <button id="resetBgBtn">默认背景</button>
+                    <button id="resetAllPwdBtn"><i class="fas fa-key"></i> 重置所有密码</button>
+                </div>
+            </div>
+
+            <div id="rankContainer"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- 等级配置 ----------
+    const LEVELS = [
+        { name: "童蒙", min: -Infinity, max: 50, icon: "🍼" },
+        { name: "童生", min: 51, max: 100, icon: "📚" },
+        { name: "秀才", min: 101, max: 200, icon: "✍️" },
+        { name: "举人", min: 201, max: 300, icon: "🎯" },
+        { name: "进士", min: 301, max: 400, icon: "🏅" },
+        { name: "探花", min: 401, max: 500, icon: "🌸" },
+        { name: "榜眼", min: 501, max: 600, icon: "🥈" },
+        { name: "状元", min: 601, max: Infinity, icon: "🏆" }
+    ];
+    const GOLDEN_ORDER = ["状元", "榜眼", "探花", "进士", "举人", "秀才", "童生", "童蒙"];
+
+    function getLevelByPoints(points) {
+        for(let lvl of LEVELS) if(points >= lvl.min && points <= lvl.max) return lvl;
+        return LEVELS[0];
+    }
+
+    // ---------- 临时密码核心 ----------
+    function getTodayStr() {
+        const now = new Date();
+        return now.toISOString().slice(0,10);
+    }
+    function getDailyTempPassword(dateStr, index) {
+        const secret = "Class2026DailySeq";
+        const seed = `${dateStr}_${index}_${secret}`;
+        let hash = 0;
+        for (let i = 0; i < seed.length; i++) {
+            hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+            hash |= 0;
+        }
+        return (Math.abs(hash) % 1000000).toString().padStart(6, '0');
+    }
+    function getDailyUsedIndex() {
+        const today = getTodayStr();
+        const key = `dailyTempIndex_${today}`;
+        const stored = localStorage.getItem(key);
+        return stored ? parseInt(stored) : 0;
+    }
+    function setDailyUsedIndex(index) {
+        const today = getTodayStr();
+        const key = `dailyTempIndex_${today}`;
+        localStorage.setItem(key, index);
+    }
+    function consumeDailyTempPassword(inputPwd) {
+        const today = getTodayStr();
+        let usedIndex = getDailyUsedIndex();
+        if (usedIndex >= 5) return false;
+        const currentPwd = getDailyTempPassword(today, usedIndex);
+        if (inputPwd === currentPwd) {
+            setDailyUsedIndex(usedIndex + 1);
+            return true;
+        }
+        return false;
+    }
+
+    // ---------- 权益函数 ----------
+    function maxScholarsByLevel(levelName) {
+        if(levelName === "进士") return 1;
+        if(levelName === "探花") return 2;
+        if(levelName === "榜眼") return 3;
+        if(levelName === "状元") return 4;
+        return 0;
+    }
+    function maxAvatarModPerMonth(points) {
+        const level = getLevelByPoints(points);
+        if(level.name === "秀才") return 1;
+        if(level.name === "举人") return 2;
+        if(level.name === "进士" || level.name === "探花" || level.name === "榜眼" || level.name === "状元") return 3;
+        return 0;
+    }
+    function maxBgModPerMonth(points) {
+        const level = getLevelByPoints(points);
+        if(level.name === "举人") return 1;
+        if(level.name === "进士" || level.name === "探花") return 2;
+        if(level.name === "榜眼" || level.name === "状元") return 3;
+        return 0;
+    }
+
+    function checkMonthlyQuota(student, lastModifiedField, maxFunc) {
+        if(currentMode === "teacher") return true;
+        if(currentMode !== "student" || currentStudentId !== student.id) return false;
+        const max = maxFunc(student.points);
+        if(max === 0) return false;
+        const now = Date.now();
+        const last = student[lastModifiedField] || 0;
+        const lastMonth = new Date(last);
+        const thisMonth = new Date(now);
+        const isSameMonth = lastMonth.getFullYear() === thisMonth.getFullYear() && lastMonth.getMonth() === thisMonth.getMonth();
+        const countKey = `${lastModifiedField}_count_${thisMonth.getFullYear()}_${thisMonth.getMonth()}`;
+        const used = student[countKey] || 0;
+        if(!isSameMonth) return true;
+        return used < max;
+    }
+    function recordMonthlyUsage(student, lastModifiedField, maxFunc) {
+        const now = Date.now();
+        const thisMonth = new Date(now);
+        const countKey = `${lastModifiedField}_count_${thisMonth.getFullYear()}_${thisMonth.getMonth()}`;
+        student[countKey] = (student[countKey] || 0) + 1;
+        student[lastModifiedField] = now;
+        saveToLocal();
+    }
+
+    // ---------- 数据存储 ----------
+    const STORAGE_KEY = "KejuSystemV15";
+    let students = [];
+    let displayStudents = [];
+    let teacherPassword = "js5689";
+    let teacherName = "老师";
+    let currentMode = "guest";
+    let currentStudentId = null;
+    let currentView = "grid";
+    let searchKeyword = "";
+    let chartInstance = null;
+    let leftSidebarHtml = "📜 班训<br>博学 审问 慎思 明辨 笃行";
+    let rightSidebarHtml = "✨ 本周积分之星<br>张明远 +45分";
+    let weeklyStarTitle = "📈 上周进步之星";
+    let weeklySnapshots = {};
+
+    function saveToLocal() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            students, teacherPassword, teacherName,
+            leftSidebarHtml, rightSidebarHtml, weeklyStarTitle, weeklySnapshots,
+            title: document.getElementById("mainTitle")?.innerHTML,
+            bgImage: document.body.style.backgroundImage
+        }));
+    }
+
+    function loadData() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if(stored) {
+            try {
+                const data = JSON.parse(stored);
+                students = data.students || [];
+                teacherPassword = data.password || "js5689";
+                teacherName = data.teacherName || "老师";
+                leftSidebarHtml = data.leftSidebarHtml || leftSidebarHtml;
+                rightSidebarHtml = data.rightSidebarHtml || rightSidebarHtml;
+                weeklyStarTitle = data.weeklyStarTitle || weeklyStarTitle;
+                weeklySnapshots = data.weeklySnapshots || {};
+                if(data.title) document.getElementById("mainTitle").innerHTML = data.title;
+                if(data.bgImage) document.body.style.backgroundImage = data.bgImage;
+            } catch(e) {}
+        }
+        if(!students.length) {
+            students = [
+                { id: "1", number: 1, name: "张明远", points: 652, gender: "男", avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23f4c542'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='white'%3E张%3C/text%3E%3C/svg%3E", password: "123456", avatarLastModified: 0, scholars: [], bgImage: null, bgLastModified: 0 },
+                { id: "2", number: 2, name: "李婉儿", points: 487, gender: "女", avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23f0a3a3'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='white'%3E李%3C/text%3E%3C/svg%3E", password: "123456", avatarLastModified: 0, scholars: [], bgImage: null, bgLastModified: 0 },
+                { id: "3", number: 3, name: "王启文", points: 310, gender: "男", avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%2392c9b0'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='white'%3E王%3C/text%3E%3C/svg%3E", password: "123456", avatarLastModified: 0, scholars: [], bgImage: null, bgLastModified: 0 },
+                { id: "4", number: 4, name: "赵子轩", points: 185, gender: "男", avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%2385b9e2'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='white'%3E赵%3C/text%3E%3C/svg%3E", password: "123456", avatarLastModified: 0, scholars: [], bgImage: null, bgLastModified: 0 },
+                { id: "5", number: 5, name: "林书瑶", points: 98, gender: "女", avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23d9b48b'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='white'%3E林%3C/text%3E%3C/svg%3E", password: "123456", avatarLastModified: 0, scholars: [], bgImage: null, bgLastModified: 0 }
+            ];
+        }
+        students.forEach(s => {
+            if(!s.password) s.password = "123456";
+            if(s.gender===undefined) s.gender="男";
+            if(s.avatarLastModified===undefined) s.avatarLastModified=0;
+            if(!s.scholars) s.scholars = [];
+            if(s.bgImage===undefined) s.bgImage = null;
+            if(s.bgLastModified===undefined) s.bgLastModified=0;
+            if(s.number===undefined) s.number = students.indexOf(s)+1;
+            s.scholars.forEach(sc => { if(sc.modified === undefined) sc.modified = false; });
+        });
+        updateWeeklySnapshot();
+        reorderDisplay();
+        applySidebarContent();
+        saveToLocal();
+        renderAll();
+    }
+
+    function getWeekKey(date) {
+        const year = date.getFullYear();
+        const month = date.getMonth();
+        const day = date.getDate();
+        const dayOfWeek = date.getDay();
+        const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+        const monday = new Date(year, month, day - diff);
+        return `${monday.getFullYear()}-${monday.getMonth()+1}-${monday.getDate()}`;
+    }
+
+    function updateWeeklySnapshot() {
+        const now = new Date();
+        const weekKey = getWeekKey(now);
+        if(!weeklySnapshots[weekKey]) {
+            const snapshot = {};
+            students.forEach(s => { snapshot[s.id] = s.points; });
+            weeklySnapshots[weekKey] = snapshot;
+            saveToLocal();
+        }
+    }
+
+    function getLastWeekTopStars() {
+        const now = new Date();
+        const lastWeekDate = new Date(now);
+        lastWeekDate.setDate(now.getDate() - 7);
+        const lastWeekKey = getWeekKey(lastWeekDate);
+        const snapshot = weeklySnapshots[lastWeekKey];
+        if(!snapshot) return [];
+        const increments = [];
+        students.forEach(s => {
+            const lastPoints = snapshot[s.id] !== undefined ? snapshot[s.id] : s.points;
+            const inc = s.points - lastPoints;
+            if(inc > 0) increments.push({ student: s, inc });
+        });
+        increments.sort((a,b) => b.inc - a.inc);
+        let top = [];
+        if(increments.length > 0) {
+            top.push(increments[0]);
+            let i=1;
+            while(i < increments.length && (top.length < 3 || (top.length >= 3 && increments[i].inc === top[2].inc))) {
+                if(top.length < 6) top.push(increments[i]);
+                else break;
+                i++;
+            }
+        }
+        return top;
+    }
+
+    function applySidebarContent() {
+        document.getElementById("leftSidebarContent").innerHTML = leftSidebarHtml;
+        document.getElementById("rightSidebarContent").innerHTML = rightSidebarHtml;
+        document.getElementById("weeklyStarTitle").innerHTML = weeklyStarTitle;
+    }
+
+    function reorderDisplay() {
+        displayStudents = [...students].sort((a,b) => b.points - a.points);
+    }
+
+    // 书童相关函数（与原代码相同，略）
+    function canAddScholar(student) {
+        if(currentMode !== "student" || currentStudentId !== student.id) return false;
+        const level = getLevelByPoints(student.points);
+        const maxAllowed = maxScholarsByLevel(level.name);
+        if(maxAllowed === 0) return false;
+        return student.scholars.length < maxAllowed;
+    }
+    function addScholarForStudent(studentId) {
+        const student = students.find(s => s.id === studentId);
+        if(!student || !canAddScholar(student)) return;
+        const level = getLevelByPoints(student.points);
+        const maxAllowed = maxScholarsByLevel(level.name);
+        if(student.scholars.length >= maxAllowed) { alert(`最多只能添加${maxAllowed}名书童`); return; }
+        const name = prompt("请输入书童姓名", `书童${student.scholars.length+1}`);
+        if(!name) return;
+        const avatarInput = document.createElement('input');
+        avatarInput.type = 'file';
+        avatarInput.accept = 'image/*';
+        avatarInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    student.scholars.push({ name, avatar: ev.target.result, modified: false });
+                    saveToLocal();
+                    renderAll();
+                };
+                reader.readAsDataURL(file);
+            } else {
+                student.scholars.push({ name, avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23ccc'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='white'%3E?%3C/text%3E%3C/svg%3E", modified: false });
+                saveToLocal();
+                renderAll();
+            }
+        };
+        avatarInput.click();
+    }
+    function canModifyScholar(student, scholarIndex) {
+        if(currentMode === "teacher") return true;
+        if(currentMode === "student" && currentStudentId === student.id) {
+            const scholar = student.scholars[scholarIndex];
+            if(!scholar) return false;
+            return !scholar.modified;
+        }
+        return false;
+    }
+    function editScholar(studentId, scholarIndex) {
+        const student = students.find(s => s.id === studentId);
+        if(!student) return;
+        if(!canModifyScholar(student, scholarIndex)) {
+            if(currentMode === "student") alert("每个书童只能修改一次！");
+            return;
+        }
+        const scholar = student.scholars[scholarIndex];
+        const newName = prompt("修改书童姓名", scholar.name);
+        if(newName) scholar.name = newName;
+        const avatarInput = document.createElement('input');
+        avatarInput.type = 'file';
+        avatarInput.accept = 'image/*';
+        avatarInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    scholar.avatar = ev.target.result;
+                    scholar.modified = true;
+                    saveToLocal();
+                    renderAll();
+                };
+                reader.readAsDataURL(file);
+            } else {
+                scholar.modified = true;
+                saveToLocal();
+                renderAll();
+            }
+        };
+        avatarInput.click();
+    }
+    function deleteScholar(studentId, index) {
+        if(currentMode !== "teacher") return;
+        const student = students.find(s => s.id === studentId);
+        if(student && student.scholars && student.scholars[index]) {
+            student.scholars.splice(index,1);
+            saveToLocal();
+            renderAll();
+        }
+    }
+    function addScholarForTeacher(studentId) {
+        if(currentMode !== "teacher") return;
+        const student = students.find(s => s.id === studentId);
+        if(!student) return;
+        const level = getLevelByPoints(student.points);
+        const maxAllowed = maxScholarsByLevel(level.name);
+        if(student.scholars.length >= maxAllowed) { alert(`最多只能有${maxAllowed}名书童`); return; }
+        const name = prompt("请输入书童姓名", "新书童");
+        if(!name) return;
+        const avatarInput = document.createElement('input');
+        avatarInput.type = 'file';
+        avatarInput.accept = 'image/*';
+        avatarInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    student.scholars.push({ name, avatar: ev.target.result, modified: false });
+                    saveToLocal();
+                    renderAll();
+                };
+                reader.readAsDataURL(file);
+            } else {
+                student.scholars.push({ name, avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23ccc'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='white'%3E?%3C/text%3E%3C/svg%3E", modified: false });
+                saveToLocal();
+                renderAll();
+            }
+        };
+        avatarInput.click();
+    }
+
+    // 头像修改
+    function canModifyAvatar(studentId) {
+        if(currentMode === "teacher") return true;
+        if(currentMode === "student" && currentStudentId === studentId) {
+            const student = students.find(s => s.id === studentId);
+            if(!student) return false;
+            return checkMonthlyQuota(student, "avatarLastModified", maxAvatarModPerMonth);
+        }
+        return false;
+    }
+    function uploadAvatarPopup(studentId) {
+        if(!canModifyAvatar(studentId)) return;
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const idx = students.findIndex(s => s.id === studentId);
+                    if(idx !== -1) {
+                        students[idx].avatar = ev.target.result;
+                        recordMonthlyUsage(students[idx], "avatarLastModified", maxAvatarModPerMonth);
+                        saveToLocal();
+                        renderAll();
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+        input.click();
+    }
+    function deleteAvatar(studentId) {
+        if(currentMode !== "teacher") return;
+        const idx = students.findIndex(s => s.id === studentId);
+        if(idx !== -1) {
+            const defaultAvatar = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23ccc'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='white'%3E?%3C/text%3E%3C/svg%3E";
+            students[idx].avatar = defaultAvatar;
+            students[idx].avatarLastModified = 0;
+            saveToLocal();
+            renderAll();
+            alert("头像已重置为默认");
+        }
+    }
+
+    // 背景修改
+    function canModifyBg(studentId) {
+        if(currentMode === "teacher") return true;
+        if(currentMode === "student" && currentStudentId === studentId) {
+            const student = students.find(s => s.id === studentId);
+            if(!student) return false;
+            return checkMonthlyQuota(student, "bgLastModified", maxBgModPerMonth);
+        }
+        return false;
+    }
+    function uploadBgForStudent(studentId) {
+        if(!canModifyBg(studentId)) return;
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const idx = students.findIndex(s => s.id === studentId);
+                    if(idx !== -1) {
+                        students[idx].bgImage = ev.target.result;
+                        recordMonthlyUsage(students[idx], "bgLastModified", maxBgModPerMonth);
+                        saveToLocal();
+                        renderAll();
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+        input.click();
+    }
+    function deleteBg(studentId) {
+        if(currentMode !== "teacher") return;
+        const idx = students.findIndex(s => s.id === studentId);
+        if(idx !== -1) {
+            students[idx].bgImage = null;
+            students[idx].bgLastModified = 0;
+            saveToLocal();
+            renderAll();
+        }
+    }
+
+    // 积分调整（允许负分）
+    function adjustPoints(studentId, delta) {
+        const idx = students.findIndex(s => s.id === studentId);
+        if(idx !== -1) {
+            students[idx].points = students[idx].points + delta;
+            const now = new Date();
+            const weekKey = getWeekKey(now);
+            if(weeklySnapshots[weekKey]) {
+                weeklySnapshots[weekKey][studentId] = students[idx].points;
+            } else {
+                const snapshot = {};
+                students.forEach(s => { snapshot[s.id] = s.points; });
+                weeklySnapshots[weekKey] = snapshot;
+            }
+            saveToLocal();
+            const dispIdx = displayStudents.findIndex(s => s.id === studentId);
+            if(dispIdx !== -1) displayStudents[dispIdx].points = students[idx].points;
+            renderAll();
+        }
+    }
+    function batchAdjustGender(gender, delta) {
+        const amount = parseInt(prompt(`给全体${gender}生加减积分（输入正数加分，负数扣分）`, "0"));
+        if(isNaN(amount)) return;
+        students.forEach(s => {
+            if(s.gender === gender) s.points = s.points + amount;
+        });
+        const now = new Date();
+        const weekKey = getWeekKey(now);
+        const snapshot = {};
+        students.forEach(s => { snapshot[s.id] = s.points; });
+        weeklySnapshots[weekKey] = snapshot;
+        saveToLocal();
+        reorderDisplay();
+        renderAll();
+    }
+    function resetStudentPassword(studentId) {
+        const s = students.find(s => s.id === studentId);
+        if(s) { s.password = "123456"; saveToLocal(); alert(`${s.name} 密码已重置为 123456`); renderAll(); }
+    }
+    function resetAllPasswords() {
+        if(confirm("重置所有学生密码为 123456 ?")) { students.forEach(s => s.password = "123456"); saveToLocal(); alert("所有学生密码已重置"); renderAll(); }
+    }
+    function deleteStudent(id) {
+        if(confirm("删除学生？")) {
+            students = students.filter(s => s.id !== id);
+            reorderDisplay();
+            saveToLocal();
+            renderAll();
+        }
+    }
+    function updateNameFromUI(id) {
+        const input = document.getElementById(`nameInput-${id}`);
+        if(input && input.value.trim()) {
+            const s = students.find(s => s.id === id);
+            if(s) s.name = input.value.trim();
+            reorderDisplay();
+            saveToLocal();
+            renderAll();
+        }
+    }
+    function exportToExcel() {
+        const sorted = [...students].sort((a,b) => b.points - a.points);
+        const data = [["编号", "姓名", "性别", "积分", "等级"]];
+        sorted.forEach(s => {
+            data.push([s.number, s.name, s.gender, s.points, getLevelByPoints(s.points).name]);
+        });
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "积分榜");
+        XLSX.writeFile(wb, `积分榜_${new Date().toISOString().slice(0,19)}.xlsx`);
+    }
+
+    // ---------- 批量指令模块 ----------
+    function openBatchCommand() {
+        const modal = document.createElement('div');
+        modal.className = 'modal';
+        modal.innerHTML = `
+            <div class="modal-content">
+                <h3><i class="fas fa-edit"></i> 批量指令</h3>
+                <div class="small-note">💡 使用手机/电脑语音输入法说话，生成文字后粘贴到下方。支持“5号+10”、“8号-5”、“2号加十分”等格式。可多条，用空格、逗号、句号隔开。</div>
+                <textarea id="batchRawText" class="raw-textarea" rows="6" placeholder="例如：1号+10，2号-5，3号加二十分"></textarea>
+                <div style="margin: 12px 0;">
+                    <button id="parseBtn" class="primary-btn">📝 解析指令</button>
+                </div>
+                <div id="parsedCommands"></div>
+                <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 12px;">
+                    <button id="batchConfirmBtn" class="primary-btn">✅ 批量执行</button>
+                    <button id="batchCancelBtn">取消</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        const closeModal = () => modal.remove();
+
+        const rawTextarea = modal.querySelector('#batchRawText');
+        const parseBtn = modal.querySelector('#parseBtn');
+        const commandsDiv = modal.querySelector('#parsedCommands');
+        let currentCommands = []; // 存储解析后的指令对象 { studentId, delta, raw }
+
+        function parseCommands() {
+            const text = rawTextarea.value;
+            if (!text.trim()) {
+                commandsDiv.innerHTML = '<div class="small-note">请输入指令文本</div>';
+                currentCommands = [];
+                return;
+            }
+            // 按常见分隔符拆分
+            const segments = text.split(/[，,、。；;\n]+/).filter(s => s.trim().length > 0);
+            const commands = [];
+            for (let seg of segments) {
+                // 匹配模式：数字+号 + 可选姓名 + 加/减 + 数字
+                const match = seg.match(/(?:(\d+)\s*号)?\s*([^\d+-]+)?\s*(加|减)\s*(\d+)/);
+                if (match) {
+                    let number = match[1] ? parseInt(match[1]) : null;
+                    let op = match[3] === '加' ? 1 : -1;
+                    let delta = parseInt(match[4]) * op;
+                    let student = null;
+                    if (number !== null) {
+                        student = students.find(s => s.number === number);
+                    }
+                    if (!student && match[2]) {
+                        // 按姓名模糊匹配（备选）
+                        const namePart = match[2].trim();
+                        student = students.find(s => s.name.includes(namePart) || namePart.includes(s.name));
+                    }
+                    if (student) {
+                        commands.push({ studentId: student.id, delta, raw: seg });
+                    } else {
+                        commands.push({ studentId: null, delta, raw: seg, error: true });
+                    }
+                } else {
+                    commands.push({ studentId: null, delta: 0, raw: seg, error: true });
+                }
+            }
+            currentCommands = commands;
+            // 渲染可编辑列表
+            commandsDiv.innerHTML = commands.map((cmd, idx) => {
+                if (cmd.error) {
+                    return `<div class="command-item" style="background:#ffe0e0;">
+                                <span>❌ 无法识别：${escapeHtml(cmd.raw)}</span>
+                                <button class="delete-cmd" data-idx="${idx}">删除</button>
+                            </div>`;
+                } else {
+                    const student = students.find(s => s.id === cmd.studentId);
+                    return `<div class="command-item">
+                                <span>📌 ${escapeHtml(cmd.raw)}</span>
+                                <span>→ 学生：</span>
+                                <select data-idx="${idx}" class="student-select">
+                                    ${students.map(s => `<option value="${s.id}" ${s.id === cmd.studentId ? 'selected' : ''}>${s.number}号 ${s.name}</option>`).join('')}
+                                </select>
+                                <span>分值：</span>
+                                <input type="number" data-idx="${idx}" class="delta-input" value="${Math.abs(cmd.delta)}" step="5">
+                                <span>操作：</span>
+                                <select data-idx="${idx}" class="op-select">
+                                    <option value="add" ${cmd.delta > 0 ? 'selected' : ''}>加分</option>
+                                    <option value="sub" ${cmd.delta < 0 ? 'selected' : ''}>减分</option>
+                                </select>
+                                <button class="delete-cmd" data-idx="${idx}">删除</button>
+                            </div>`;
+                }
+            }).join('');
+            // 绑定修改事件
+            commandsDiv.querySelectorAll('.student-select').forEach(sel => {
+                sel.addEventListener('change', (e) => {
+                    const idx = parseInt(sel.dataset.idx);
+                    currentCommands[idx].studentId = sel.value;
+                });
+            });
+            commandsDiv.querySelectorAll('.delta-input').forEach(inp => {
+                inp.addEventListener('change', (e) => {
+                    const idx = parseInt(inp.dataset.idx);
+                    const val = parseInt(inp.value);
+                    if (!isNaN(val)) {
+                        const opSel = commandsDiv.querySelector(`.op-select[data-idx="${idx}"]`);
+                        const isAdd = opSel.value === 'add';
+                        currentCommands[idx].delta = isAdd ? val : -val;
+                    }
+                });
+            });
+            commandsDiv.querySelectorAll('.op-select').forEach(sel => {
+                sel.addEventListener('change', (e) => {
+                    const idx = parseInt(sel.dataset.idx);
+                    const deltaInput = commandsDiv.querySelector(`.delta-input[data-idx="${idx}"]`);
+                    const val = parseInt(deltaInput.value);
+                    if (!isNaN(val)) {
+                        currentCommands[idx].delta = sel.value === 'add' ? val : -val;
+                    }
+                });
+            });
+            commandsDiv.querySelectorAll('.delete-cmd').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(btn.dataset.idx);
+                    currentCommands.splice(idx, 1);
+                    // 重新渲染（简单重新解析原有文本）
+                    parseCommands();
+                });
+            });
+        }
+
+        parseBtn.onclick = parseCommands;
+
+        modal.querySelector('#batchConfirmBtn').onclick = () => {
+            let executed = 0;
+            for (let cmd of currentCommands) {
+                if (cmd.studentId && !isNaN(cmd.delta)) {
+                    adjustPoints(cmd.studentId, cmd.delta);
+                    executed++;
+                }
+            }
+            if (executed > 0) {
+                alert(`成功执行 ${executed} 条指令`);
+                closeModal();
+                renderAll();
+            } else {
+                alert('没有有效的指令可执行');
+            }
+        };
+        modal.querySelector('#batchCancelBtn').onclick = closeModal;
+    }
+
+    // 渲染上周进步之星
+    function renderWeeklyStar() {
+        const container = document.getElementById("weeklyStarList");
+        if(!container) return;
+        const topStars = getLastWeekTopStars();
+        let html = '';
+        topStars.forEach(item => {
+            html += `<div class="star-item">
+                        <img src="${item.student.avatar}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Ccircle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23ccc\'/%3E%3Ctext x=\'50\' y=\'70\' font-size=\'50\' text-anchor=\'middle\' fill=\'white\'%3E?%3C/text%3E%3C/svg%3E'">
+                        <span>${escapeHtml(item.student.name)}<br>+${item.inc}</span>
+                    </div>`;
+        });
+        if(html === '') html = '<div style="text-align:center; color:#7f6b4a;">暂无进步之星</div>';
+        container.innerHTML = html;
+    }
+
+    function renderGoldenBoard() {
+        const container = document.getElementById("goldenBoard");
+        let html = `<div class="board-title"><i class="fas fa-crown"></i> 翰林金榜 · 各等级才俊</div>`;
+        for(let levelName of GOLDEN_ORDER) {
+            const level = LEVELS.find(l => l.name === levelName);
+            if(!level) continue;
+            const studentsInLevel = students.filter(s => getLevelByPoints(s.points).name === levelName).sort((a,b)=>b.points-a.points);
+            if(studentsInLevel.length === 0) continue;
+            html += `<div class="level-section"><div class="level-header">${level.icon} ${level.name}</div><div class="level-students">`;
+            studentsInLevel.forEach(s => {
+                html += `<div class="level-student-item"><img src="${s.avatar}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Ccircle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23ccc\'/%3E%3Ctext x=\'50\' y=\'70\' font-size=\'50\' text-anchor=\'middle\' fill=\'white\'%3E?%3C/text%3E%3C/svg%3E'"><span class="${s.gender === '男' ? 'male-name' : 'female-name'}">${s.number}号 ${escapeHtml(s.name)}</span><span>${s.points}分</span></div>`;
+            });
+            html += `</div></div>`;
+        }
+        container.innerHTML = html;
+    }
+    function renderStats() {
+        const maleTotal = students.filter(s=>s.gender==="男").reduce((sum,s)=>sum+s.points,0);
+        const femaleTotal = students.filter(s=>s.gender==="女").reduce((sum,s)=>sum+s.points,0);
+        const container = document.getElementById("statsArea");
+        container.innerHTML = `
+            <div class="stats-numbers"><div>👨 男生总分：${maleTotal}</div><div>👩 女生总分：${femaleTotal}</div></div>
+            <div class="chart-container"><canvas id="genderChart" width="300" height="100"></canvas></div>
+            <div class="batch-actions teacher-only">
+                <button onclick="batchAdjustGender('男',0)"><i class="fas fa-users"></i> 给男生加减分</button>
+                <button onclick="batchAdjustGender('女',0)"><i class="fas fa-users"></i> 给女生加减分</button>
+            </div>
+        `;
+        const ctx = document.getElementById("genderChart")?.getContext("2d");
+        if(ctx) {
+            if(chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: ['男生', '女生'], datasets: [{ label: '总分', data: [maleTotal, femaleTotal], backgroundColor: ['#4a90e2', '#e25c5c'] }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } } }
+            });
+        }
+    }
+    function renderRanking() {
+        let filtered = displayStudents.filter(s => s.name.includes(searchKeyword));
+        const container = document.getElementById("rankContainer");
+        const isTeacher = (currentMode === "teacher");
+        const isStudent = (currentMode === "student");
+        const loggedStudentId = currentStudentId;
+
+        if(currentView === "grid") {
+            let html = `<div class="students-grid">`;
+            filtered.forEach(s => {
+                const level = getLevelByPoints(s.points);
+                const canEditAvatar = (isTeacher) || (isStudent && loggedStudentId === s.id && maxAvatarModPerMonth(s.points) > 0);
+                const canEditBg = (isTeacher) || (isStudent && loggedStudentId === s.id && maxBgModPerMonth(s.points) > 0);
+                const visibleScholars = s.scholars.slice(0, maxScholarsByLevel(level.name));
+                const bgStyle = s.bgImage && (isTeacher || (isStudent && loggedStudentId === s.id && maxBgModPerMonth(s.points) > 0)) ? `background-image: url(${s.bgImage}); background-size: cover;` : '';
+                const showAddScholar = (isStudent && loggedStudentId === s.id && canAddScholar(s));
+                html += `<div class="student-card" style="${bgStyle}">
+                            <div class="avatar" data-id="${s.id}">
+                                <img class="avatar-img" src="${s.avatar}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Ccircle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23ccc\'/%3E%3Ctext x=\'50\' y=\'70\' font-size=\'50\' text-anchor=\'middle\' fill=\'white\'%3E?%3C/text%3E%3C/svg%3E'">
+                                ${canEditAvatar ? `<div class="avatar-edit" data-id="${s.id}"><i class="fas fa-camera"></i></div>` : ''}
+                            </div>
+                            <div class="student-name ${s.gender === '男' ? 'male-name' : 'female-name'}">
+                                ${isTeacher ? `<input type="text" value="${escapeHtml(s.name)}" id="nameInput-${s.id}" style="width:100px;"> <button onclick="updateNameFromUI('${s.id}')">✔</button>` : `${s.number}号 ${escapeHtml(s.name)}`}
+                            </div>
+                            <div class="student-points">${s.points} 分</div>
+                            <div class="level-tag">${level.icon} ${level.name}</div>
+                            <div class="scholar-area">
+                                ${visibleScholars.map((sc,idx)=>`<div class="scholar-item"><img src="${sc.avatar}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Ccircle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23ccc\'/%3E%3Ctext x=\'50\' y=\'70\' font-size=\'50\' text-anchor=\'middle\' fill=\'white\'%3E?%3C/text%3E%3C/svg%3E'"><span>${escapeHtml(sc.name)}</span>${(isTeacher || (isStudent && loggedStudentId === s.id && !sc.modified)) ? `<i class="fas fa-pen scholar-edit" onclick="editScholar('${s.id}', ${idx})"></i>` : ''}${isTeacher ? `<i class="fas fa-trash scholar-edit" onclick="deleteScholar('${s.id}', ${idx})"></i>` : ''}</div>`).join('')}
+                                ${(isTeacher && maxScholarsByLevel(level.name) > visibleScholars.length) ? `<button class="teacher-only" style="font-size:0.7rem;" onclick="addScholarForTeacher('${s.id}')">+ 添书童</button>` : ''}
+                                ${showAddScholar ? `<button class="add-scholar-btn" onclick="addScholarForStudent('${s.id}')">+ 添书童</button>` : ''}
+                            </div>
+                            ${isTeacher ? `<div class="action-buttons teacher-only">
+                                <button onclick="adjustPoints('${s.id}',10)">+10</button>
+                                <button onclick="adjustPoints('${s.id}',5)">+5</button>
+                                <button onclick="adjustPoints('${s.id}',-5)">-5</button>
+                                <button onclick="adjustPoints('${s.id}',-10)">-10</button>
+                                <button onclick="resetStudentPassword('${s.id}')" title="重置密码">🔑</button>
+                                <button onclick="deleteAvatar('${s.id}')" title="删除头像">🗑️ 头像</button>
+                                ${canEditBg ? `<button onclick="uploadBgForStudent('${s.id}')" title="修改背景">🎨 背景</button>` : ''}
+                                ${s.bgImage ? `<button onclick="deleteBg('${s.id}')" title="删除背景">🗑️ 背景</button>` : ''}
+                                <button onclick="deleteStudent('${s.id}')" style="background:#f3cfc6;"><i class="fas fa-trash"></i></button>
+                            </div>` : ''}
+                            ${(isStudent && loggedStudentId === s.id && maxBgModPerMonth(s.points)>0) ? `<div><button onclick="uploadBgForStudent('${s.id}')" style="margin-top:8px;">🎨 换背景</button></div>` : ''}
+                        </div>`;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+        } else {
+            let html = `<div class="students-list">`;
+            filtered.forEach(s => {
+                const level = getLevelByPoints(s.points);
+                const canEditAvatar = (isTeacher) || (isStudent && loggedStudentId === s.id && maxAvatarModPerMonth(s.points) > 0);
+                const visibleScholars = s.scholars.slice(0, maxScholarsByLevel(level.name));
+                const showAddScholar = (isStudent && loggedStudentId === s.id && canAddScholar(s));
+                html += `<div class="list-row">
+                            <div class="student-info">
+                                <img src="${s.avatar}" style="width:44px;height:44px;border-radius:50%;">
+                                <span class="${s.gender === '男' ? 'male-name' : 'female-name'}" style="font-weight:bold;">${s.number}号 ${escapeHtml(s.name)}</span>
+                                <span class="level-tag">${level.icon} ${level.name}</span>
+                                <span style="color:#b87c2e;">${s.points}分</span>
+                                <div class="scholar-area">
+                                    ${visibleScholars.map((sc,idx)=>`<div class="scholar-item"><img src="${sc.avatar}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Ccircle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%23ccc\'/%3E%3Ctext x=\'50\' y=\'70\' font-size=\'50\' text-anchor=\'middle\' fill=\'white\'%3E?%3C/text%3E%3C/svg%3E'"><span>${escapeHtml(sc.name)}</span>${(isTeacher || (isStudent && loggedStudentId === s.id && !sc.modified)) ? `<i class="fas fa-pen scholar-edit" onclick="editScholar('${s.id}', ${idx})"></i>` : ''}${isTeacher ? `<i class="fas fa-trash scholar-edit" onclick="deleteScholar('${s.id}', ${idx})"></i>` : ''}</div>`).join('')}
+                                    ${(isTeacher && maxScholarsByLevel(level.name) > visibleScholars.length) ? `<button style="font-size:0.7rem;" onclick="addScholarForTeacher('${s.id}')">+ 添书童</button>` : ''}
+                                    ${showAddScholar ? `<button class="add-scholar-btn" onclick="addScholarForStudent('${s.id}')">+ 添书童</button>` : ''}
+                                </div>
+                            </div>
+                            ${isTeacher ? `<div class="points-actions teacher-only">
+                                <button onclick="adjustPoints('${s.id}',10)">+10</button>
+                                <button onclick="adjustPoints('${s.id}',5)">+5</button>
+                                <button onclick="adjustPoints('${s.id}',-5)">-5</button>
+                                <button onclick="adjustPoints('${s.id}',-10)">-10</button>
+                                <button onclick="resetStudentPassword('${s.id}')">🔑重置密码</button>
+                                <button onclick="deleteAvatar('${s.id}')">🗑️ 头像</button>
+                                <button onclick="uploadBgForStudent('${s.id}')">🎨 背景</button>
+                                ${s.bgImage ? `<button onclick="deleteBg('${s.id}')">🗑️ 背景</button>` : ''}
+                                <button onclick="deleteStudent('${s.id}')"><i class="fas fa-trash"></i></button>
+                            </div>` : ''}
+                            ${(isStudent && loggedStudentId === s.id && maxAvatarModPerMonth(s.points)>0) ? `<button onclick="uploadAvatarPopup('${s.id}')"><i class="fas fa-camera"></i> 换头像</button>` : ''}
+                            ${(isStudent && loggedStudentId === s.id && maxBgModPerMonth(s.points)>0) ? `<button onclick="uploadBgForStudent('${s.id}')"><i class="fas fa-image"></i> 换背景</button>` : ''}
+                        </div>`;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+        document.querySelectorAll('.avatar').forEach(el => {
+            el.addEventListener('click', (e) => {
+                if(e.target.classList.contains('avatar-edit')) return;
+                const sid = el.getAttribute('data-id');
+                const s = students.find(s => s.id === sid);
+                if(s) alert(`【${s.name}】\n编号：${s.number}\n积分：${s.points}\n等级：${getLevelByPoints(s.points).name}\n性别：${s.gender}\n书童数：${s.scholars.length}`);
+            });
+        });
+        document.querySelectorAll('.avatar-edit').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const sid = btn.getAttribute('data-id');
+                uploadAvatarPopup(sid);
+            });
+        });
+    }
+
+    function renderAll() {
+        renderWeeklyStar();
+        renderGoldenBoard();
+        renderStats();
+        renderRanking();
+        updateUIMode();
+        const isTeacher = (currentMode === "teacher");
+        document.getElementById("mainTitle").setAttribute("contenteditable", isTeacher);
+        document.getElementById("leftSidebarContent").setAttribute("contenteditable", isTeacher);
+        document.getElementById("rightSidebarContent").setAttribute("contenteditable", isTeacher);
+        document.getElementById("weeklyStarTitle").setAttribute("contenteditable", isTeacher);
+        if(isTeacher) {
+            document.getElementById("leftSidebarContent").style.outline = "1px dashed #c28a40";
+            document.getElementById("rightSidebarContent").style.outline = "1px dashed #c28a40";
+            document.getElementById("weeklyStarTitle").style.outline = "1px dashed #c28a40";
+        } else {
+            document.getElementById("leftSidebarContent").style.outline = "none";
+            document.getElementById("rightSidebarContent").style.outline = "none";
+            document.getElementById("weeklyStarTitle").style.outline = "none";
+        }
+        const welcomeArea = document.getElementById("welcomeArea");
+        const welcomeMsg = document.getElementById("welcomeMsg");
+        if(currentMode === "teacher") {
+            welcomeArea.style.display = "flex";
+            welcomeMsg.innerHTML = `${escapeHtml(teacherName)}，您好 <i class="fas fa-smile"></i>`;
+        } else if(currentMode === "student") {
+            const student = students.find(s => s.id === currentStudentId);
+            if(student) {
+                welcomeArea.style.display = "flex";
+                welcomeMsg.innerHTML = `${escapeHtml(student.name)}同学，你好 <i class="fas fa-smile"></i>`;
+            } else welcomeArea.style.display = "none";
+        } else {
+            welcomeArea.style.display = "none";
+        }
+        if(currentMode === "student") {
+            document.body.classList.add("student-mode");
+        } else {
+            document.body.classList.remove("student-mode");
+        }
+    }
+    function updateUIMode() {
+        const isTeacher = (currentMode === "teacher");
+        const isStudent = (currentMode === "student");
+        document.body.classList.toggle("teacher-mode", isTeacher);
+        const modeLabel = document.getElementById("modeLabel");
+        if(isTeacher) modeLabel.innerHTML = "🔓 教师模式";
+        else if(isStudent) modeLabel.innerHTML = `👨‍🎓 ${students.find(s=>s.id===currentStudentId)?.name || "学生"} 模式`;
+        else modeLabel.innerHTML = "📖 游客模式";
+        document.getElementById("logoutBtn").style.display = (isTeacher||isStudent) ? "inline-block" : "none";
+    }
+    function editSidebar(side) {
+        const contentDiv = document.getElementById(side === 'left' ? "leftSidebarContent" : "rightSidebarContent");
+        const newHtml = prompt(`编辑${side==='left'?'左侧栏（上）':'左侧栏（下）'}内容（支持HTML）`, contentDiv.innerHTML);
+        if(newHtml !== null) {
+            contentDiv.innerHTML = newHtml;
+            if(side === 'left') leftSidebarHtml = newHtml;
+            else rightSidebarHtml = newHtml;
+            saveToLocal();
+        }
+    }
+    function resetSidebar(side) {
+        if(side === 'left') leftSidebarHtml = "📜 班训<br>博学 审问 慎思 明辨 笃行";
+        else rightSidebarHtml = "✨ 本周积分之星<br>张明远 +45分";
+        applySidebarContent();
+        saveToLocal();
+    }
+    function editWeeklyStarTitle() {
+        const newTitle = prompt("编辑进步之星标题", weeklyStarTitle);
+        if(newTitle !== null) {
+            weeklyStarTitle = newTitle;
+            document.getElementById("weeklyStarTitle").innerHTML = weeklyStarTitle;
+            saveToLocal();
+        }
+    }
+    function resetWeeklyStarTitle() {
+        weeklyStarTitle = "📈 上周进步之星";
+        document.getElementById("weeklyStarTitle").innerHTML = weeklyStarTitle;
+        saveToLocal();
+    }
+    function uploadBackground() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    document.body.style.backgroundImage = `url(${ev.target.result})`;
+                    saveToLocal();
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+        input.click();
+    }
+    function resetBackground() {
+        document.body.style.backgroundImage = "";
+        saveToLocal();
+    }
+    function escapeHtml(str) { return String(str).replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    // 登录逻辑
+    function teacherLogin() {
+        const pwd = prompt("请输入教师密码（永久/每日）", "");
+        if(!pwd) return;
+        if(pwd === teacherPassword) {
+            currentMode = "teacher";
+            currentStudentId = null;
+            renderAll();
+            return;
+        }
+        if(consumeDailyTempPassword(pwd)) {
+            currentMode = "teacher";
+            currentStudentId = null;
+            renderAll();
+            alert("临时密码验证成功！");
+            return;
+        }
+        alert("密码错误或当日临时密码已用完");
+    }
+    function studentLogin() {
+        const name = prompt("请输入姓名", "");
+        if(!name) return;
+        const student = students.find(s => s.name === name.trim());
+        if(!student) { alert("未找到该学生，请联系老师导入"); return; }
+        const pwd = prompt("请输入密码（初始123456）", "");
+        if(student.password === pwd) {
+            if(pwd === "123456") {
+                const newPwd = prompt("首次登录请修改密码（6位数字）", "");
+                if(newPwd && /^\d{6}$/.test(newPwd)) {
+                    student.password = newPwd;
+                    saveToLocal();
+                    currentMode = "student";
+                    currentStudentId = student.id;
+                    renderAll();
+                    alert("密码修改成功！");
+                } else { alert("密码必须为6位数字"); return; }
+            } else {
+                currentMode = "student";
+                currentStudentId = student.id;
+                renderAll();
+            }
+        } else {
+            alert("密码错误");
+        }
+    }
+    function logout() {
+        currentMode = "guest";
+        currentStudentId = null;
+        renderAll();
+    }
+    function showSettingsModal() {
+        const isTeacher = (currentMode === "teacher");
+        const modal = document.createElement("div");
+        modal.className = "modal";
+        if(isTeacher) {
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <h3><i class="fas fa-user-cog"></i> 教师设置</h3>
+                    <div style="margin: 15px 0;">
+                        <label>教师姓名：</label>
+                        <input type="text" id="teacherNameInput" value="${escapeHtml(teacherName)}" style="width:100%; padding:8px; border-radius:40px; border:1px solid #ccc;">
+                    </div>
+                    <div style="margin: 15px 0;">
+                        <label>修改永久密码：</label>
+                        <input type="password" id="newTeacherPwd" placeholder="新密码" style="width:100%; padding:8px; border-radius:40px;">
+                        <div class="small-note">留空则不修改</div>
+                    </div>
+                    <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+                        <button id="saveSettingsBtn" class="primary-btn">保存</button>
+                        <button id="closeModalBtn">取消</button>
+                    </div>
+                </div>
+            `;
+        } else {
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <h3><i class="fas fa-user-cog"></i> 学生设置</h3>
+                    <div style="margin: 15px 0;">
+                        <label>修改密码（6位数字）：</label>
+                        <input type="password" id="newStudentPwd" placeholder="新密码" style="width:100%; padding:8px; border-radius:40px;">
+                    </div>
+                    <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+                        <button id="saveStudentPwdBtn" class="primary-btn">修改密码</button>
+                        <button id="closeModalBtn">取消</button>
+                    </div>
+                </div>
+            `;
+        }
+        document.body.appendChild(modal);
+        const closeModal = () => modal.remove();
+        if(isTeacher) {
+            document.getElementById("saveSettingsBtn").onclick = () => {
+                const newName = document.getElementById("teacherNameInput").value.trim();
+                if(newName) teacherName = newName;
+                const newPwd = document.getElementById("newTeacherPwd").value;
+                if(newPwd && newPwd.length >= 4) teacherPassword = newPwd;
+                saveToLocal();
+                renderAll();
+                closeModal();
+                alert("设置已保存");
+            };
+        } else {
+            document.getElementById("saveStudentPwdBtn").onclick = () => {
+                const newPwd = document.getElementById("newStudentPwd").value;
+                if(newPwd && /^\d{6}$/.test(newPwd)) {
+                    const student = students.find(s => s.id === currentStudentId);
+                    if(student) { student.password = newPwd; saveToLocal(); alert("密码修改成功！"); closeModal(); renderAll(); }
+                } else { alert("密码必须为6位数字"); }
+            };
+        }
+        document.getElementById("closeModalBtn").onclick = closeModal;
+    }
+
+    // 动态添加导入导出控件（教师可见）
+    const importLabel = document.createElement('label');
+    importLabel.innerHTML = '<i class="fas fa-file-excel"></i> 导入Excel';
+    importLabel.className = 'teacher-only';
+    importLabel.style.cssText = "background:#e9dfcf; padding:6px 16px; border-radius:40px; cursor:pointer;";
+    const importInput = document.createElement('input');
+    importInput.type = 'file';
+    importInput.accept = '.xlsx,.xls,.csv';
+    importInput.style.display = 'none';
+    importInput.onchange = (e) => { if(e.target.files[0]) importExcel(e.target.files[0]); e.target.value=""; };
+    importLabel.appendChild(importInput);
+    const downloadBtn = document.createElement('button');
+    downloadBtn.innerHTML = '<i class="fas fa-download"></i> 下载模板';
+    downloadBtn.className = 'teacher-only';
+    downloadBtn.onclick = downloadTemplate;
+    const toolbarDiv = document.querySelector('.toolbar .btn-group:first-child');
+    if(toolbarDiv) {
+        toolbarDiv.appendChild(importLabel);
+        toolbarDiv.appendChild(downloadBtn);
+    }
+
+    function importExcel(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+            if(rows.length<2) { alert("至少需要两行"); return; }
+            const firstRow = rows[0].map(c=>c.toString().trim());
+            let numberIdx = firstRow.findIndex(c=> /编号|学号|number/i.test(c));
+            let nameIdx = firstRow.findIndex(c=> /姓名|名字|name/i.test(c));
+            const pointsIdx = firstRow.findIndex(c=> /积分|分数/i.test(c));
+            const genderIdx = firstRow.findIndex(c=> /性别|gender/i.test(c));
+            let start = 1;
+            if(nameIdx === -1) { nameIdx = 0; start=0; }
+            if(numberIdx === -1) numberIdx = -1;
+            let imported=0;
+            let maxNumber = Math.max(...students.map(s=>s.number||0),0);
+            for(let i=start; i<rows.length; i++) {
+                const name = rows[i][nameIdx]?.toString().trim();
+                if(!name) continue;
+                let number = null;
+                if(numberIdx !== -1 && rows[i][numberIdx]) number = parseInt(rows[i][numberIdx]);
+                if(!number) { maxNumber++; number = maxNumber; }
+                let points = 0;
+                if(pointsIdx !== -1 && rows[i][pointsIdx]) points = parseInt(rows[i][pointsIdx]) || 0;
+                let gender = "男";
+                if(genderIdx !== -1 && rows[i][genderIdx]) {
+                    let g = rows[i][genderIdx].toString().trim();
+                    if(g === "女" || g === "female") gender = "女";
+                }
+                students.push({
+                    id: Date.now() + Math.random().toString(),
+                    number, name, points, gender,
+                    avatar: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23ccc'/%3E%3Ctext x='50' y='70' font-size='50' text-anchor='middle' fill='white'%3E?%3C/text%3E%3C/svg%3E",
+                    password: "123456", avatarLastModified: 0,
+                    scholars: [], bgImage: null, bgLastModified: 0
+                });
+                imported++;
+            }
+            reorderDisplay();
+            saveToLocal();
+            alert(`导入 ${imported} 名学生`);
+            renderAll();
+        };
+        reader.readAsArrayBuffer(file);
+    }
+    function downloadTemplate() {
+        const wsData = [["编号", "姓名", "积分（可选）", "性别（男/女）"], ["1", "张三", "0", "男"], ["2", "李四", "50", "女"]];
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "班级名单");
+        XLSX.writeFile(wb, "科举积分模板.xlsx");
+    }
+
+    window.adjustPoints = adjustPoints;
+    window.deleteStudent = deleteStudent;
+    window.updateNameFromUI = updateNameFromUI;
+    window.resetStudentPassword = resetStudentPassword;
+    window.batchAdjustGender = batchAdjustGender;
+    window.uploadAvatarPopup = uploadAvatarPopup;
+    window.deleteAvatar = deleteAvatar;
+    window.editScholar = editScholar;
+    window.deleteScholar = deleteScholar;
+    window.uploadBgForStudent = uploadBgForStudent;
+    window.deleteBg = deleteBg;
+    window.addScholarForStudent = addScholarForStudent;
+    window.addScholarForTeacher = addScholarForTeacher;
+    window.editSidebar = editSidebar;
+    window.resetSidebar = resetSidebar;
+    window.editWeeklyStarTitle = editWeeklyStarTitle;
+    window.resetWeeklyStarTitle = resetWeeklyStarTitle;
+
+    // 等待 DOM 加载完成后绑定事件
+    document.addEventListener("DOMContentLoaded", function() {
+        document.getElementById("teacherEntryBtn").onclick = teacherLogin;
+        document.getElementById("studentLoginBtn").onclick = studentLogin;
+        document.getElementById("logoutBtn").onclick = logout;
+        document.getElementById("gridViewBtn").onclick = () => { currentView="grid"; renderAll(); };
+        document.getElementById("listViewBtn").onclick = () => { currentView="list"; renderAll(); };
+        document.getElementById("reorderBtn").onclick = () => { reorderDisplay(); renderAll(); };
+        document.getElementById("downloadExcelBtn").onclick = exportToExcel;
+        document.getElementById("batchCommandBtn").onclick = openBatchCommand;
+        document.getElementById("searchInput").oninput = (e) => { searchKeyword = e.target.value; renderRanking(); };
+        document.getElementById("uploadBgBtn").onclick = uploadBackground;
+        document.getElementById("resetBgBtn").onclick = resetBackground;
+        document.getElementById("resetAllPwdBtn").onclick = resetAllPasswords;
+        document.getElementById("settingsBtn").onclick = showSettingsModal;
+        document.getElementById("mainTitle").addEventListener("blur", function() { saveToLocal(); });
+        document.getElementById("leftSidebarContent").addEventListener("blur", function() { leftSidebarHtml = this.innerHTML; saveToLocal(); });
+        document.getElementById("rightSidebarContent").addEventListener("blur", function() { rightSidebarHtml = this.innerHTML; saveToLocal(); });
+        document.getElementById("weeklyStarTitle").addEventListener("blur", function() { weeklyStarTitle = this.innerHTML; saveToLocal(); });
+        loadData();
+    });
+</script>
+</body>
+</html>
